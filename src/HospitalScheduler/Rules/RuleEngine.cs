@@ -1,0 +1,406 @@
+using System.Collections.Generic;
+using HospitalScheduler.Models;
+
+namespace HospitalScheduler.Rules;
+
+// Hlavni kontrolor vsech pravidel rozpisu (4 univerzalni kontroly + ICustomRule)
+public class RuleEngine
+{
+    private readonly HospitalConfig _config;
+    private readonly AvailabilityMatrix _availabilityMatrix;
+    private readonly List<ICustomRule> _customRules;
+    private readonly Dictionary<(int Day, string ShiftType), ShiftRequirement> _requirementsMap;
+
+    public RuleEngine(
+        HospitalConfig config,
+        AvailabilityMatrix availabilityMatrix,
+        List<ICustomRule>? customRules = null)
+    {
+        _config = config;
+        _availabilityMatrix = availabilityMatrix;
+        _customRules = customRules ?? new List<ICustomRule>();
+        _requirementsMap = new Dictionary<(int Day, string ShiftType), ShiftRequirement>();
+
+        foreach (ShiftRequirement req in config.ShiftRequirements)
+        {
+            _requirementsMap[(req.Day, req.ShiftType)] = req;
+        }
+    }
+
+    public bool CheckAvailability(string doctorName, int day, string shiftType)
+    {
+        return _availabilityMatrix.IsAvailable(doctorName, day, shiftType);
+    }
+
+    public bool CheckShiftRequirements(int day, string shiftType, List<string> assignedDoctors)
+    {
+        (int, string) key = (day, shiftType);
+        if (!_requirementsMap.ContainsKey(key))
+        {
+            return true;
+        }
+
+        ShiftRequirement req = _requirementsMap[key];
+        if (assignedDoctors.Count != req.RequiredCount)
+        {
+            return false;
+        }
+
+        // Spocitame kvalifikace prirazenych lekaru
+        Dictionary<string, int> counts = new Dictionary<string, int>();
+        foreach (string doctorName in assignedDoctors)
+        {
+            Doctor? doctor = _config.GetDoctorByName(doctorName);
+            if (doctor == null)
+            {
+                return false;
+            }
+
+            foreach (string qual in doctor.Qualifications)
+            {
+                if (!counts.ContainsKey(qual))
+                {
+                    counts[qual] = 0;
+                }
+                counts[qual] += 1;
+            }
+        }
+
+        foreach (KeyValuePair<string, int> minReq in req.MinQualifications)
+        {
+            int actual = counts.ContainsKey(minReq.Key) ? counts[minReq.Key] : 0;
+            if (actual < minReq.Value)
+            {
+                return false;
+            }
+        }
+
+        foreach (KeyValuePair<string, int> maxReq in req.MaxQualifications)
+        {
+            int actual = counts.ContainsKey(maxReq.Key) ? counts[maxReq.Key] : 0;
+            if (actual > maxReq.Value)
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    public bool CheckDoctorLimits(
+        Dictionary<(int Day, string ShiftType), List<string>> schedule,
+        string doctorName,
+        int day,
+        string shiftType,
+        bool isFinalCheck = false)
+    {
+        foreach (DoctorLimit limit in _config.DoctorLimits)
+        {
+            if (limit.DoctorName != doctorName)
+            {
+                continue;
+            }
+
+            // 1) Maximalni pocet smen v jednom dni
+            int shiftsToday = 0;
+            if (schedule.ContainsKey((day, "day")) && schedule[(day, "day")].Contains(doctorName))
+            {
+                shiftsToday += 1;
+            }
+            if (schedule.ContainsKey((day, "night")) && schedule[(day, "night")].Contains(doctorName))
+            {
+                shiftsToday += 1;
+            }
+            if (shiftsToday > limit.MaxShiftsPerDay)
+            {
+                return false;
+            }
+
+            // 2) Zakaz denni smeny po nocni smene predchoziho dne
+            if (limit.NoDayAfterNight && shiftType == "day" && day > 0)
+            {
+                if (schedule.ContainsKey((day - 1, "night")) && schedule[(day - 1, "night")].Contains(doctorName))
+                {
+                    return false;
+                }
+            }
+
+            // 3) Zakaz dvou nocnich smen po sobe
+            if (limit.NoConsecutiveNights && shiftType == "night" && day > 0)
+            {
+                if (schedule.ContainsKey((day - 1, "night")) && schedule[(day - 1, "night")].Contains(doctorName))
+                {
+                    return false;
+                }
+            }
+
+            // 4) Povinne dny volna po nocni smene
+            if (limit.RestDaysAfterNight > 0)
+            {
+                for (int offset = 1; offset <= limit.RestDaysAfterNight; offset++)
+                {
+                    int prevDay = day - offset;
+                    if (prevDay >= 0 && schedule.ContainsKey((prevDay, "night")))
+                    {
+                        if (schedule[(prevDay, "night")].Contains(doctorName))
+                        {
+                            return false;
+                        }
+                    }
+                }
+            }
+
+            // 5) Maximalni pocet po sobe jdoucich dnu v praci
+            if (limit.MaxConsecutiveDays.HasValue)
+            {
+                int streak = CountConsecutiveDays(schedule, doctorName, day);
+                if (streak > limit.MaxConsecutiveDays.Value)
+                {
+                    return false;
+                }
+            }
+
+            // 6) Min/Max pocet smen v intervalu [StartDay, EndDay]
+            int totalInRange = CountShiftsInRange(
+                schedule,
+                doctorName,
+                limit.StartDay,
+                limit.EndDay,
+                limit.ShiftTypeFilter);
+
+            if (limit.MaxShifts.HasValue && totalInRange > limit.MaxShifts.Value)
+            {
+                return false;
+            }
+            if (isFinalCheck && totalInRange < limit.MinShifts)
+            {
+                return false;
+            }
+
+            // 7) Minimalni pocet volnych vikendu (az pri finalni kontrole celeho rozpisu)
+            if (isFinalCheck && limit.MinFreeWeekends > 0)
+            {
+                int freeWeekends = CountFreeWeekends(schedule, doctorName);
+                if (freeWeekends < limit.MinFreeWeekends)
+                {
+                    return false;
+                }
+            }
+        }
+
+        return true;
+    }
+
+    public bool CheckPairRules(int day, List<string> assignedDoctors)
+    {
+        bool isWeekend = (day % 7 == 5) || (day % 7 == 6);
+
+        foreach (PairRule rule in _config.PairRules)
+        {
+            if (rule.RuleType == "only_together_on")
+            {
+                int presentCount = CountDoctorsInShift(rule.Doctors, assignedDoctors);
+                if (presentCount > 1)
+                {
+                    if (rule.DayFilter == "weekend" && !isWeekend)
+                    {
+                        return false;
+                    }
+                    if (rule.DayFilter == "weekday" && isWeekend)
+                    {
+                        return false;
+                    }
+                }
+                continue;
+            }
+
+            if (rule.DayFilter == "weekday" && isWeekend)
+            {
+                continue;
+            }
+            if (rule.DayFilter == "weekend" && !isWeekend)
+            {
+                continue;
+            }
+
+            if (rule.RuleType == "forbidden_together")
+            {
+                int presentCount = CountDoctorsInShift(rule.Doctors, assignedDoctors);
+                if (presentCount > 1)
+                {
+                    return false;
+                }
+            }
+            else if (rule.RuleType == "requires_one_of")
+            {
+                string targetDoctor = rule.Doctors[0];
+                if (assignedDoctors.Contains(targetDoctor))
+                {
+                    bool foundPartner = false;
+                    foreach (string partner in rule.AllowedPartners)
+                    {
+                        if (assignedDoctors.Contains(partner))
+                        {
+                            foundPartner = true;
+                            break;
+                        }
+                    }
+
+                    if (!foundPartner)
+                    {
+                        return false;
+                    }
+                }
+            }
+        }
+
+        return true;
+    }
+
+    public bool IsShiftValid(
+        Dictionary<(int Day, string ShiftType), List<string>> schedule,
+        int day,
+        string shiftType,
+        List<string> assignedDoctors,
+        bool isFinalCheck = false)
+    {
+        foreach (string doctorName in assignedDoctors)
+        {
+            if (!CheckAvailability(doctorName, day, shiftType))
+            {
+                return false;
+            }
+        }
+
+        if (!CheckShiftRequirements(day, shiftType, assignedDoctors))
+        {
+            return false;
+        }
+
+        if (!CheckPairRules(day, assignedDoctors))
+        {
+            return false;
+        }
+
+        foreach (string doctorName in assignedDoctors)
+        {
+            if (!CheckDoctorLimits(schedule, doctorName, day, shiftType, isFinalCheck))
+            {
+                return false;
+            }
+        }
+
+        foreach (ICustomRule customRule in _customRules)
+        {
+            if (!customRule.IsSatisfied(schedule, day, shiftType, assignedDoctors))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private int CountDoctorsInShift(List<string> ruleDoctors, List<string> assignedDoctors)
+    {
+        int count = 0;
+        foreach (string doctorName in ruleDoctors)
+        {
+            if (assignedDoctors.Contains(doctorName))
+            {
+                count += 1;
+            }
+        }
+        return count;
+    }
+
+    private int CountConsecutiveDays(
+        Dictionary<(int Day, string ShiftType), List<string>> schedule,
+        string doctorName,
+        int currentDay)
+    {
+        int streak = 0;
+        int day = currentDay;
+
+        while (day >= 0)
+        {
+            bool workedDay = schedule.ContainsKey((day, "day")) && schedule[(day, "day")].Contains(doctorName);
+            bool workedNight = schedule.ContainsKey((day, "night")) && schedule[(day, "night")].Contains(doctorName);
+
+            if (workedDay || workedNight)
+            {
+                streak += 1;
+                day -= 1;
+            }
+            else
+            {
+                break;
+            }
+        }
+
+        return streak;
+    }
+
+    private int CountShiftsInRange(
+        Dictionary<(int Day, string ShiftType), List<string>> schedule,
+        string doctorName,
+        int startDay,
+        int endDay,
+        string shiftFilter)
+    {
+        int total = 0;
+
+        for (int day = startDay; day <= endDay; day++)
+        {
+            if (shiftFilter == "any" || shiftFilter == "day")
+            {
+                if (schedule.ContainsKey((day, "day")) && schedule[(day, "day")].Contains(doctorName))
+                {
+                    total += 1;
+                }
+            }
+
+            if (shiftFilter == "any" || shiftFilter == "night")
+            {
+                if (schedule.ContainsKey((day, "night")) && schedule[(day, "night")].Contains(doctorName))
+                {
+                    total += 1;
+                }
+            }
+        }
+
+        return total;
+    }
+
+    private int CountFreeWeekends(
+        Dictionary<(int Day, string ShiftType), List<string>> schedule,
+        string doctorName)
+    {
+        int freeWeekends = 0;
+        int day = 5;
+
+        while (day < _config.TotalDays)
+        {
+            bool satBusy =
+                (schedule.ContainsKey((day, "day")) && schedule[(day, "day")].Contains(doctorName)) ||
+                (schedule.ContainsKey((day, "night")) && schedule[(day, "night")].Contains(doctorName));
+
+            bool sunBusy = false;
+            if (day + 1 < _config.TotalDays)
+            {
+                sunBusy =
+                    (schedule.ContainsKey((day + 1, "day")) && schedule[(day + 1, "day")].Contains(doctorName)) ||
+                    (schedule.ContainsKey((day + 1, "night")) && schedule[(day + 1, "night")].Contains(doctorName));
+            }
+
+            if (!satBusy && !sunBusy)
+            {
+                freeWeekends += 1;
+            }
+
+            day += 7;
+        }
+
+        return freeWeekends;
+    }
+}

@@ -1,0 +1,20 @@
+{
+  "name": "VO1 - Jednoduche planovani",
+  "total_days": 2,
+  "doctors": [
+    {"name": "Adam", "qualifications": []},
+    {"name": "Barbora", "qualifications": []}
+  ],
+  "shift_requirements": [
+    {"day": 0, "shift_type": "day", "required_count": 1},
+    {"day": 0, "shift_type": "night", "required_count": 1},
+    {"day": 1, "shift_type": "day", "required_count": 1},
+    {"day": 1, "shift_type": "night", "required_count": 1}
+  ],
+  "doctor_limits": [
+    {"doctor_name": "Adam", "start_day": 0, "end_day": 1, "max_shifts_per_day": 1},
+    {"doctor_name": "Barbora", "start_day": 0, "end_day": 1, "max_shifts_per_day": 1}
+  ],
+  "pair_rules": [],
+  "availability_rules": []
+}
