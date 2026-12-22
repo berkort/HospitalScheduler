@@ -48,9 +48,32 @@ public class HospitalConfig
         }
         ShiftRequirements = shiftRequirements;
 
-        DoctorLimits = doctorLimits ?? new List<DoctorLimit>();
-        PairRules = pairRules ?? new List<PairRule>();
-        AvailabilityRules = availabilityRules ?? new List<AvailabilityRuleEntry>();
+        if (doctorLimits == null)
+        {
+            DoctorLimits = new List<DoctorLimit>();
+        }
+        else
+        {
+            DoctorLimits = doctorLimits;
+        }
+
+        if (pairRules == null)
+        {
+            PairRules = new List<PairRule>();
+        }
+        else
+        {
+            PairRules = pairRules;
+        }
+
+        if (availabilityRules == null)
+        {
+            AvailabilityRules = new List<AvailabilityRuleEntry>();
+        }
+        else
+        {
+            AvailabilityRules = availabilityRules;
+        }
     }
 
     public Doctor? GetDoctorByName(string name)

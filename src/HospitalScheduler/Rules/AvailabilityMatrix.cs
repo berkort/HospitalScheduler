@@ -5,34 +5,35 @@ using HospitalScheduler.Validation;
 
 namespace HospitalScheduler.Rules;
 
-// Matice dostupnosti lekaru: [doctorName][day][shiftType] -> true nebo false
+// Hlida dostupnost lekaru pomoci jednoduche mnoziny zablokovanych smen.
+// Klic ma tvar "JmenoLekare_Den_TypSmeny", napr. "Adam_0_day".
+// Co neni v mnozine _blockedShifts, to je povolene (true).
 public class AvailabilityMatrix
 {
     public int TotalDays { get; }
-    private readonly Dictionary<string, Dictionary<int, Dictionary<string, bool>>> _matrix;
+    private readonly List<string> _knownDoctors;
+    private readonly HashSet<string> _blockedShifts;
 
     public AvailabilityMatrix(List<Doctor> doctors, int totalDays)
     {
         TotalDays = InputValidator.ValidatePositiveInt(totalDays, "totalDays");
-        _matrix = new Dictionary<string, Dictionary<int, Dictionary<string, bool>>>();
+        _knownDoctors = new List<string>();
+        _blockedShifts = new HashSet<string>();
 
         foreach (Doctor doctor in doctors)
         {
-            Dictionary<int, Dictionary<string, bool>> dayMap = new Dictionary<int, Dictionary<string, bool>>();
-            for (int day = 0; day < TotalDays; day++)
-            {
-                Dictionary<string, bool> shiftMap = new Dictionary<string, bool>();
-                shiftMap["day"] = true;
-                shiftMap["night"] = true;
-                dayMap[day] = shiftMap;
-            }
-            _matrix[doctor.Name] = dayMap;
+            _knownDoctors.Add(doctor.Name);
         }
+    }
+
+    private string MakeKey(string doctorName, int day, string shiftType)
+    {
+        return doctorName + "_" + day + "_" + shiftType;
     }
 
     public void SetAvailable(string doctorName, int day, string shiftType, bool isAvailable)
     {
-        if (!_matrix.ContainsKey(doctorName))
+        if (!_knownDoctors.Contains(doctorName))
         {
             throw new ArgumentException("Unknown doctor: " + doctorName);
         }
@@ -42,7 +43,16 @@ public class AvailabilityMatrix
         }
 
         string cleanShift = InputValidator.ValidateShiftType(shiftType);
-        _matrix[doctorName][day][cleanShift] = isAvailable;
+        string key = MakeKey(doctorName, day, cleanShift);
+
+        if (isAvailable)
+        {
+            _blockedShifts.Remove(key);
+        }
+        else
+        {
+            _blockedShifts.Add(key);
+        }
     }
 
     public void BlockDay(string doctorName, int day)
@@ -53,7 +63,7 @@ public class AvailabilityMatrix
 
     public bool IsAvailable(string doctorName, int day, string shiftType)
     {
-        if (!_matrix.ContainsKey(doctorName))
+        if (!_knownDoctors.Contains(doctorName))
         {
             return false;
         }
@@ -61,11 +71,17 @@ public class AvailabilityMatrix
         {
             return false;
         }
-        if (!_matrix[doctorName][day].ContainsKey(shiftType))
+        if (shiftType != "day" && shiftType != "night")
         {
             return false;
         }
 
-        return _matrix[doctorName][day][shiftType];
+        string key = MakeKey(doctorName, day, shiftType);
+        if (_blockedShifts.Contains(key))
+        {
+            return false;
+        }
+
+        return true;
     }
 }

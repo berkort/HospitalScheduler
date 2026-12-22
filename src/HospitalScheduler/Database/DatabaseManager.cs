@@ -98,7 +98,7 @@ public class DatabaseManager
         }
     }
 
-    public long SaveSchedule(long runId, Dictionary<(int Day, string ShiftType), List<string>> scheduleDict, double fairnessScore = 0.0)
+    public long SaveSchedule(long runId, Dictionary<string, List<string>> scheduleDict, double fairnessScore = 0.0)
     {
         string nowText = DateTime.Now.ToString("O");
 
@@ -118,10 +118,12 @@ public class DatabaseManager
                 scheduleId = Convert.ToInt64(insertSchedule.ExecuteScalar());
             }
 
-            foreach (KeyValuePair<(int Day, string ShiftType), List<string>> entry in scheduleDict)
+            foreach (KeyValuePair<string, List<string>> entry in scheduleDict)
             {
-                int day = entry.Key.Day;
-                string shiftType = entry.Key.ShiftType;
+                // Klic ma tvar "den_smena", napr. "0_day"
+                string[] parts = entry.Key.Split('_');
+                int day = int.Parse(parts[0]);
+                string shiftType = parts[1];
 
                 foreach (string doctorName in entry.Value)
                 {

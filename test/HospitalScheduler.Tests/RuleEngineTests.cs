@@ -66,8 +66,7 @@ public class RuleEngineTests
         AvailabilityMatrix matrix = new AvailabilityMatrix(config.Doctors, 2);
         RuleEngine engine = new RuleEngine(config, matrix);
 
-        Dictionary<(int Day, string ShiftType), List<string>> emptySchedule =
-            new Dictionary<(int Day, string ShiftType), List<string>>();
+        Dictionary<string, List<string>> emptySchedule = new Dictionary<string, List<string>>();
 
         // David + Adam ma 1 chirurga a splnuje requires_one_of -> true
         Assert.IsTrue(engine.IsShiftValid(emptySchedule, 0, "day", new List<string> { "David", "Adam" }));
@@ -95,10 +94,9 @@ public class RuleEngineTests
         AvailabilityMatrix matrix = new AvailabilityMatrix(config.Doctors, 3);
         RuleEngine engine = new RuleEngine(config, matrix);
 
-        Dictionary<(int Day, string ShiftType), List<string>> schedule =
-            new Dictionary<(int Day, string ShiftType), List<string>>();
-        schedule[(0, "night")] = new List<string> { "Adam" };
-        schedule[(1, "day")] = new List<string> { "Adam" };
+        Dictionary<string, List<string>> schedule = new Dictionary<string, List<string>>();
+        schedule["0_night"] = new List<string> { "Adam" };
+        schedule["1_day"] = new List<string> { "Adam" };
 
         Assert.IsFalse(engine.CheckDoctorLimits(schedule, "Adam", 1, "day"));
     }
@@ -131,10 +129,9 @@ public class RuleEngineTests
             db.Initialize();
 
             long runId = db.CreateRun("Test Hospital", "LIMIT 1");
-            Dictionary<(int Day, string ShiftType), List<string>> schedule =
-                new Dictionary<(int Day, string ShiftType), List<string>>();
-            schedule[(0, "day")] = new List<string> { "Adam" };
-            schedule[(0, "night")] = new List<string> { "Barbora" };
+            Dictionary<string, List<string>> schedule = new Dictionary<string, List<string>>();
+            schedule["0_day"] = new List<string> { "Adam" };
+            schedule["0_night"] = new List<string> { "Barbora" };
 
             db.SaveSchedule(runId, schedule, fairnessScore: 1.5);
 
@@ -147,7 +144,6 @@ public class RuleEngineTests
         {
             if (Directory.Exists(tempDir))
             {
-                // Uvolnime SQLite connection pool pred smazanim docasneho souboru
                 Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
                 Directory.Delete(tempDir, true);
             }

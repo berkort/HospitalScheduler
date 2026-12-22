@@ -6,7 +6,7 @@ namespace HospitalScheduler.Rules;
 public interface ICustomRule
 {
     bool IsSatisfied(
-        Dictionary<(int Day, string ShiftType), List<string>> schedule,
+        Dictionary<string, List<string>> schedule,
         int day,
         string shiftType,
         List<string> assignedDoctors);
