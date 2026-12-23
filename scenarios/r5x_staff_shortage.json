@@ -1,0 +1,43 @@
+{
+  "name": "R5X - Nedostatek personalu",
+  "total_days": 7,
+  "doctors": [
+    {"name": "Doctor1", "qualifications": []},
+    {"name": "Doctor2", "qualifications": []},
+    {"name": "Doctor3", "qualifications": []},
+    {"name": "Doctor4", "qualifications": []},
+    {"name": "Doctor5", "qualifications": []},
+    {"name": "Doctor6", "qualifications": []}
+  ],
+  "shift_requirements": [
+    {"day": 0, "shift_type": "day", "required_count": 2},
+    {"day": 0, "shift_type": "night", "required_count": 2},
+    {"day": 1, "shift_type": "day", "required_count": 2},
+    {"day": 1, "shift_type": "night", "required_count": 2},
+    {"day": 2, "shift_type": "day", "required_count": 2},
+    {"day": 2, "shift_type": "night", "required_count": 2},
+    {"day": 3, "shift_type": "day", "required_count": 2},
+    {"day": 3, "shift_type": "night", "required_count": 2},
+    {"day": 4, "shift_type": "day", "required_count": 2},
+    {"day": 4, "shift_type": "night", "required_count": 2},
+    {"day": 5, "shift_type": "day", "required_count": 2},
+    {"day": 5, "shift_type": "night", "required_count": 2},
+    {"day": 6, "shift_type": "day", "required_count": 2},
+    {"day": 6, "shift_type": "night", "required_count": 2}
+  ],
+  "doctor_limits": [
+    {"doctor_name": "Doctor1", "start_day": 0, "end_day": 6, "max_shifts_per_day": 1},
+    {"doctor_name": "Doctor2", "start_day": 0, "end_day": 6, "max_shifts_per_day": 1},
+    {"doctor_name": "Doctor3", "start_day": 0, "end_day": 6, "max_shifts_per_day": 1},
+    {"doctor_name": "Doctor4", "start_day": 0, "end_day": 6, "max_shifts_per_day": 1},
+    {"doctor_name": "Doctor5", "start_day": 0, "end_day": 6, "max_shifts_per_day": 1},
+    {"doctor_name": "Doctor6", "start_day": 0, "end_day": 6, "max_shifts_per_day": 1}
+  ],
+  "pair_rules": [],
+  "availability_rules": [
+    {"doctor_name": "Doctor1", "day": 4, "shift_type": "both", "is_available": false},
+    {"doctor_name": "Doctor2", "day": 4, "shift_type": "both", "is_available": false},
+    {"doctor_name": "Doctor3", "day": 4, "shift_type": "both", "is_available": false},
+    {"doctor_name": "Doctor4", "day": 4, "shift_type": "both", "is_available": false}
+  ]
+}

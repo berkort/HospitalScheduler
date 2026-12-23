@@ -197,6 +197,17 @@ public class RuleEngine
                 return false;
             }
 
+            // Vcasne orezani: pokud jsme na konci intervalu nebo zbyva mene dnu nez chybejicich smen
+            if (limit.MinShifts > 0 && day >= limit.StartDay && day <= limit.EndDay)
+            {
+                int remainingDays = limit.EndDay - day;
+                int missingShifts = limit.MinShifts - totalInRange;
+                if (missingShifts > remainingDays * limit.MaxShiftsPerDay)
+                {
+                    return false;
+                }
+            }
+
             // 7) Minimalni pocet volnych vikendu (az pri finalni kontrole celeho rozpisu)
             if (isFinalCheck && limit.MinFreeWeekends > 0)
             {
@@ -315,6 +326,91 @@ public class RuleEngine
             if (!customRule.IsSatisfied(schedule, day, shiftType, assignedDoctors))
             {
                 return false;
+            }
+        }
+
+        return true;
+    }
+
+    // Vcasna kontrola minim pro vsechny lekare (i ty, kteri zrovna neslouzi)
+    public bool CheckEarlyMinLimits(Dictionary<string, List<string>> schedule, int day, string shiftType)
+    {
+        foreach (DoctorLimit limit in _config.DoctorLimits)
+        {
+            if (limit.MinShifts <= 0)
+            {
+                continue;
+            }
+            if (day < limit.StartDay || day > limit.EndDay)
+            {
+                continue;
+            }
+
+            int totalInRange = CountShiftsInRange(
+                schedule,
+                limit.DoctorName,
+                limit.StartDay,
+                limit.EndDay,
+                limit.ShiftTypeFilter);
+
+            int missingShifts = limit.MinShifts - totalInRange;
+            if (missingShifts <= 0)
+            {
+                continue;
+            }
+
+            int remainingDays = limit.EndDay - day;
+            int maxPossibleRemaining = remainingDays * limit.MaxShiftsPerDay;
+
+            // Pokud je filtr jen na denni smeny a prave jsme naplanovali denni smenu v poslednim dni, uz zadna denni nepribyde
+            if (limit.ShiftTypeFilter == "day" && shiftType == "day")
+            {
+                maxPossibleRemaining = remainingDays;
+            }
+            else if (limit.ShiftTypeFilter == "any" && shiftType == "day")
+            {
+                // Dnes jeste zbyva nocni smena
+                maxPossibleRemaining = remainingDays * limit.MaxShiftsPerDay + 1;
+            }
+
+            if (missingShifts > maxPossibleRemaining)
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    // Zkontroluje celkove limity (min smen, volne vikendy) pro vsechny lekare na konci rozpisu
+    public bool CheckFinalLimits(Dictionary<string, List<string>> schedule)
+    {
+        foreach (DoctorLimit limit in _config.DoctorLimits)
+        {
+            int totalInRange = CountShiftsInRange(
+                schedule,
+                limit.DoctorName,
+                limit.StartDay,
+                limit.EndDay,
+                limit.ShiftTypeFilter);
+
+            if (totalInRange < limit.MinShifts)
+            {
+                return false;
+            }
+
+            if (limit.MaxShifts.HasValue && totalInRange > limit.MaxShifts.Value)
+            {
+                return false;
+            }
+
+            if (limit.MinFreeWeekends > 0)
+            {
+                int freeWeekends = CountFreeWeekends(schedule, limit.DoctorName);
+                if (freeWeekends < limit.MinFreeWeekends)
+                {
+                    return false;
+                }
             }
         }
 

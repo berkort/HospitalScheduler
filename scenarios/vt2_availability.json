@@ -1,0 +1,48 @@
+{
+  "name": "VT2 - Individualni dostupnost lekaru",
+  "total_days": 7,
+  "doctors": [
+    {"name": "Adam", "qualifications": []},
+    {"name": "Barbora", "qualifications": []},
+    {"name": "Cyril", "qualifications": []},
+    {"name": "David", "qualifications": []},
+    {"name": "Eva", "qualifications": []}
+  ],
+  "shift_requirements": [
+    {"day": 0, "shift_type": "day", "required_count": 1},
+    {"day": 0, "shift_type": "night", "required_count": 1},
+    {"day": 1, "shift_type": "day", "required_count": 1},
+    {"day": 1, "shift_type": "night", "required_count": 1},
+    {"day": 2, "shift_type": "day", "required_count": 1},
+    {"day": 2, "shift_type": "night", "required_count": 1},
+    {"day": 3, "shift_type": "day", "required_count": 1},
+    {"day": 3, "shift_type": "night", "required_count": 1},
+    {"day": 4, "shift_type": "day", "required_count": 1},
+    {"day": 4, "shift_type": "night", "required_count": 1},
+    {"day": 5, "shift_type": "day", "required_count": 1},
+    {"day": 5, "shift_type": "night", "required_count": 1},
+    {"day": 6, "shift_type": "day", "required_count": 1},
+    {"day": 6, "shift_type": "night", "required_count": 1}
+  ],
+  "doctor_limits": [
+    {"doctor_name": "Adam", "start_day": 0, "end_day": 6, "max_shifts_per_day": 1, "no_day_after_night": true},
+    {"doctor_name": "Barbora", "start_day": 0, "end_day": 6, "max_shifts_per_day": 1, "no_day_after_night": true},
+    {"doctor_name": "Cyril", "start_day": 0, "end_day": 6, "max_shifts_per_day": 1, "no_day_after_night": true},
+    {"doctor_name": "David", "start_day": 0, "end_day": 6, "min_shifts": 2, "max_shifts_per_day": 1, "no_day_after_night": true},
+    {"doctor_name": "Eva", "start_day": 0, "end_day": 6, "max_shifts": 3, "max_shifts_per_day": 1, "no_day_after_night": true}
+  ],
+  "pair_rules": [],
+  "availability_rules": [
+    {"doctor_name": "Adam", "day": 0, "shift_type": "both", "is_available": false},
+    {"doctor_name": "Adam", "day": 2, "shift_type": "both", "is_available": false},
+    {"doctor_name": "Barbora", "day": 5, "shift_type": "both", "is_available": false},
+    {"doctor_name": "Barbora", "day": 6, "shift_type": "both", "is_available": false},
+    {"doctor_name": "Cyril", "day": 0, "shift_type": "day", "is_available": false},
+    {"doctor_name": "Cyril", "day": 1, "shift_type": "day", "is_available": false},
+    {"doctor_name": "Cyril", "day": 2, "shift_type": "day", "is_available": false},
+    {"doctor_name": "Cyril", "day": 3, "shift_type": "day", "is_available": false},
+    {"doctor_name": "Cyril", "day": 4, "shift_type": "day", "is_available": false},
+    {"doctor_name": "Cyril", "day": 5, "shift_type": "day", "is_available": false},
+    {"doctor_name": "Cyril", "day": 6, "shift_type": "day", "is_available": false}
+  ]
+}

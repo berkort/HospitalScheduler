@@ -1,0 +1,57 @@
+{
+  "name": "VU3 - Kvalifikace a vztahy mezi lekari",
+  "total_days": 7,
+  "doctors": [
+    {"name": "Adam", "qualifications": ["surgery"]},
+    {"name": "Barbora", "qualifications": ["surgery"]},
+    {"name": "Cyril", "qualifications": ["surgery"]},
+    {"name": "David", "qualifications": []},
+    {"name": "Eva", "qualifications": []},
+    {"name": "Filip", "qualifications": []},
+    {"name": "Gabriela", "qualifications": ["surgery", "intensive_care"]},
+    {"name": "Hana", "qualifications": ["anesthesia"]}
+  ],
+  "shift_requirements": [
+    {"day": 0, "shift_type": "day", "required_count": 2, "min_qualifications": {"surgery": 1}},
+    {"day": 0, "shift_type": "night", "required_count": 2, "min_qualifications": {"surgery": 1}},
+    {"day": 1, "shift_type": "day", "required_count": 2, "min_qualifications": {"surgery": 1}},
+    {"day": 1, "shift_type": "night", "required_count": 2, "min_qualifications": {"surgery": 1}},
+    {"day": 2, "shift_type": "day", "required_count": 2, "min_qualifications": {"surgery": 1}},
+    {"day": 2, "shift_type": "night", "required_count": 2, "min_qualifications": {"surgery": 1}},
+    {"day": 3, "shift_type": "day", "required_count": 2, "min_qualifications": {"surgery": 1}},
+    {"day": 3, "shift_type": "night", "required_count": 2, "min_qualifications": {"surgery": 1}},
+    {"day": 4, "shift_type": "day", "required_count": 2, "min_qualifications": {"surgery": 1}},
+    {"day": 4, "shift_type": "night", "required_count": 2, "min_qualifications": {"surgery": 1}},
+    {"day": 5, "shift_type": "day", "required_count": 2, "min_qualifications": {"surgery": 1}},
+    {"day": 5, "shift_type": "night", "required_count": 2, "min_qualifications": {"surgery": 1}},
+    {"day": 6, "shift_type": "day", "required_count": 2, "min_qualifications": {"surgery": 1}},
+    {"day": 6, "shift_type": "night", "required_count": 2, "min_qualifications": {"surgery": 1}}
+  ],
+  "doctor_limits": [
+    {"doctor_name": "Adam", "start_day": 0, "end_day": 6, "max_shifts_per_day": 1},
+    {"doctor_name": "Barbora", "start_day": 0, "end_day": 6, "max_shifts_per_day": 1},
+    {"doctor_name": "Cyril", "start_day": 0, "end_day": 6, "max_shifts_per_day": 1},
+    {"doctor_name": "David", "start_day": 0, "end_day": 6, "max_shifts_per_day": 1},
+    {"doctor_name": "Eva", "start_day": 0, "end_day": 6, "max_shifts_per_day": 1},
+    {"doctor_name": "Filip", "start_day": 0, "end_day": 6, "max_shifts_per_day": 1},
+    {"doctor_name": "Gabriela", "start_day": 0, "end_day": 6, "max_shifts_per_day": 1, "no_consecutive_nights": true},
+    {"doctor_name": "Hana", "start_day": 0, "end_day": 6, "max_shifts_per_day": 1}
+  ],
+  "pair_rules": [
+    {"rule_type": "requires_one_of", "doctors": ["David"], "allowed_partners": ["Adam", "Gabriela"]},
+    {"rule_type": "forbidden_together", "doctors": ["Barbora", "Cyril"]}
+  ],
+  "availability_rules": [
+    {"doctor_name": "Eva", "day": 1, "shift_type": "both", "is_available": false},
+    {"doctor_name": "Eva", "day": 3, "shift_type": "both", "is_available": false},
+    {"doctor_name": "Filip", "day": 5, "shift_type": "both", "is_available": false},
+    {"doctor_name": "Filip", "day": 6, "shift_type": "both", "is_available": false},
+    {"doctor_name": "Hana", "day": 0, "shift_type": "night", "is_available": false},
+    {"doctor_name": "Hana", "day": 1, "shift_type": "night", "is_available": false},
+    {"doctor_name": "Hana", "day": 2, "shift_type": "night", "is_available": false},
+    {"doctor_name": "Hana", "day": 3, "shift_type": "night", "is_available": false},
+    {"doctor_name": "Hana", "day": 4, "shift_type": "night", "is_available": false},
+    {"doctor_name": "Hana", "day": 5, "shift_type": "night", "is_available": false},
+    {"doctor_name": "Hana", "day": 6, "shift_type": "night", "is_available": false}
+  ]
+}
