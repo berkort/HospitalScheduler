@@ -1,4 +1,6 @@
+using System;
 using System.Collections.Generic;
+using System.Threading;
 using HospitalScheduler.Models;
 using HospitalScheduler.Rules;
 
@@ -19,7 +21,7 @@ public class ShiftSlot
     }
 }
 
-// Zakladni resic vyuzivajici jednoduchy backtracking (prohledavani do hloubky s orezavanim)
+// Zakladni resic vyuzivajici jednoduchy backtracking (podporuje i pauzu a preruseni z vice vlaken)
 public class ShiftWorker
 {
     private readonly HospitalConfig _config;
@@ -36,6 +38,12 @@ public class ShiftWorker
         CheckedStatesCount = 0;
     }
 
+    public int TotalSlotsCount
+    {
+        get { return _slots.Count; }
+    }
+
+    // Jednoduchy synchronni vypocet (pouziva se pro testy i generovani startovacich vetvi)
     public List<ScheduleResult> Solve(
         Dictionary<string, List<string>>? initialSchedule = null,
         int startSlotIndex = 0,
@@ -49,7 +57,6 @@ public class ShiftWorker
         }
 
         Dictionary<string, List<string>> currentSchedule;
-
         if (initialSchedule == null)
         {
             currentSchedule = new Dictionary<string, List<string>>();
@@ -59,12 +66,88 @@ public class ShiftWorker
             currentSchedule = ScheduleResult.CloneAssignments(initialSchedule);
         }
 
-        Backtrack(currentSchedule, startSlotIndex, maxResults, results);
+        Backtrack(
+            currentSchedule,
+            startSlotIndex,
+            _slots.Count,
+            maxResults,
+            results,
+            null,
+            CancellationToken.None,
+            null,
+            null);
+
         return results;
     }
 
-    // Rychla predbezna kontrola: ma kazda smena i cely den dostatek dostupnych lekaru?
-    private bool HasEnoughAvailableDoctorsForAllDays()
+    // Vygeneruje vsechny platne castecne rozvrhy do urcite hloubky (pro rozdeleni prace mezi vlakna)
+    public List<Dictionary<string, List<string>>> GenerateInitialBranches(int depthSlots)
+    {
+        List<Dictionary<string, List<string>>> branches = new List<Dictionary<string, List<string>>>();
+
+        if (!HasEnoughAvailableDoctorsForAllDays())
+        {
+            return branches;
+        }
+
+        int targetDepth = depthSlots;
+        if (targetDepth > _slots.Count)
+        {
+            targetDepth = _slots.Count;
+        }
+
+        List<ScheduleResult> tempResults = new List<ScheduleResult>();
+        Backtrack(
+            new Dictionary<string, List<string>>(),
+            0,
+            targetDepth,
+            null,
+            tempResults,
+            null,
+            CancellationToken.None,
+            null,
+            null);
+
+        foreach (ScheduleResult item in tempResults)
+        {
+            branches.Add(item.Assignments);
+        }
+
+        return branches;
+    }
+
+    // Paralelni beh jednoho vlakna nad jednou startovaci vetvi s podporou pauzy a stornovani
+    public void SolveBranch(
+        Dictionary<string, List<string>> initialSchedule,
+        int startSlotIndex,
+        ManualResetEventSlim pauseEvent,
+        CancellationToken cancellationToken,
+        Func<ScheduleResult, bool> onSolutionFound,
+        Action<long>? onProgress)
+    {
+        Dictionary<string, List<string>> currentSchedule = ScheduleResult.CloneAssignments(initialSchedule);
+        List<ScheduleResult> dummyList = new List<ScheduleResult>();
+
+        try
+        {
+            Backtrack(
+                currentSchedule,
+                startSlotIndex,
+                _slots.Count,
+                null,
+                dummyList,
+                pauseEvent,
+                cancellationToken,
+                onSolutionFound,
+                onProgress);
+        }
+        catch (OperationCanceledException)
+        {
+            // Normalni ukonceni pri stornovani behem pauzy
+        }
+    }
+
+    public bool HasEnoughAvailableDoctorsForAllDays()
     {
         for (int day = 0; day < _config.TotalDays; day++)
         {
@@ -91,7 +174,6 @@ public class ShiftWorker
                 return false;
             }
 
-            // Spocitame unikatni lekare dostupne aspon na jednu smenu v tomto dni
             HashSet<string> uniqueAvailable = new HashSet<string>();
             foreach (string doc in dayAvailable)
             {
@@ -104,7 +186,6 @@ public class ShiftWorker
 
             if (uniqueAvailable.Count < dayRequired + nightRequired)
             {
-                // Pokud ma nekdo povolene 2 smeny za den, muze pokryt obe; jinak neexistuje reseni
                 bool anyoneCanDoubleShift = false;
                 foreach (Doctor doctor in _config.Doctors)
                 {
@@ -136,20 +217,48 @@ public class ShiftWorker
     private void Backtrack(
         Dictionary<string, List<string>> schedule,
         int slotIndex,
+        int targetSlotCount,
         int? maxResults,
-        List<ScheduleResult> results)
+        List<ScheduleResult> results,
+        ManualResetEventSlim? pauseEvent,
+        CancellationToken cancellationToken,
+        Func<ScheduleResult, bool>? onSolutionFound,
+        Action<long>? onProgress)
     {
+        // Kontrola stornovani a pozastaveni (pauza)
+        if (cancellationToken.IsCancellationRequested)
+        {
+            return;
+        }
+        if (pauseEvent != null)
+        {
+            pauseEvent.Wait(cancellationToken);
+            if (cancellationToken.IsCancellationRequested)
+            {
+                return;
+            }
+        }
+
         if (maxResults.HasValue && results.Count >= maxResults.Value)
         {
             return;
         }
 
-        // Pokud jsme obsadili vsechny smeny, provedeme finalni kontrolu (min smeny, volne vikendy)
-        if (slotIndex >= _slots.Count)
+        // Dosazeni cilove hloubky (bud celeho rozpisu, nebo startovaci vetve)
+        if (slotIndex >= targetSlotCount)
         {
-            if (CheckFinalSchedule(schedule))
+            bool isFullSchedule = (targetSlotCount == _slots.Count);
+            if (!isFullSchedule || CheckFinalSchedule(schedule))
             {
-                results.Add(new ScheduleResult(schedule));
+                ScheduleResult result = new ScheduleResult(schedule);
+                if (onSolutionFound != null)
+                {
+                    onSolutionFound(result);
+                }
+                else
+                {
+                    results.Add(result);
+                }
             }
             return;
         }
@@ -157,7 +266,6 @@ public class ShiftWorker
         ShiftSlot slot = _slots[slotIndex];
         string key = RuleEngine.MakeShiftKey(slot.Day, slot.ShiftType);
 
-        // Vybereme jen lekare, kteri jsou v tento den a smenu dostupni
         List<string> candidateDoctors = GetAvailableDoctors(slot.Day, slot.ShiftType);
         if (candidateDoctors.Count < slot.RequiredCount)
         {
@@ -169,21 +277,38 @@ public class ShiftWorker
 
         foreach (List<string> group in combinations)
         {
+            if (cancellationToken.IsCancellationRequested)
+            {
+                return;
+            }
             if (maxResults.HasValue && results.Count >= maxResults.Value)
             {
                 return;
             }
 
             CheckedStatesCount = CheckedStatesCount + 1;
+            if (onProgress != null && CheckedStatesCount % 250 == 0)
+            {
+                onProgress(CheckedStatesCount);
+            }
+
             schedule[key] = group;
 
             if (_ruleEngine.IsShiftValid(schedule, slot.Day, slot.ShiftType, group, isFinalCheck: false)
                 && _ruleEngine.CheckEarlyMinLimits(schedule, slot.Day, slot.ShiftType))
             {
-                Backtrack(schedule, slotIndex + 1, maxResults, results);
+                Backtrack(
+                    schedule,
+                    slotIndex + 1,
+                    targetSlotCount,
+                    maxResults,
+                    results,
+                    pauseEvent,
+                    cancellationToken,
+                    onSolutionFound,
+                    onProgress);
             }
 
-            // Navrat zpet (backtrack) - odebereme smenu a zkusime dalsi kombinaci
             schedule.Remove(key);
         }
     }
