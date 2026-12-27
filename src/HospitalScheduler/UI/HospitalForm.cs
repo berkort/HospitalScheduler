@@ -5,6 +5,7 @@ using System.IO;
 using System.Text;
 using System.Windows.Forms;
 using HospitalScheduler.Database;
+using HospitalScheduler.Features;
 using HospitalScheduler.Models;
 using HospitalScheduler.Rules;
 using HospitalScheduler.Solver;
@@ -33,6 +34,9 @@ public class HospitalForm : Form
     private Button _resumeButton = null!;
     private Button _restartButton = null!;
     private Button _stopButton = null!;
+    private Button _doctorDetailButton = null!;
+    private Button _ruleTutorButton = null!;
+    private Button _sortFairnessButton = null!;
 
     private Label _statusLabel = null!;
     private Label _foundLabel = null!;
@@ -130,41 +134,47 @@ public class HospitalForm : Form
 
         // 2) Ovladaci tlacitka
         _startButton = CreateActionButton("Start", 15, 55, OnStartClick);
-        _pauseButton = CreateActionButton("Pauza", 125, 55, OnPauseClick);
-        _resumeButton = CreateActionButton("Pokracovat", 235, 55, OnResumeClick);
-        _restartButton = CreateActionButton("Restart", 345, 55, OnRestartClick);
-        _stopButton = CreateActionButton("Ukoncit vypocet", 455, 55, OnStopClick);
-        _stopButton.Size = new Size(130, 32);
+        _pauseButton = CreateActionButton("Pauza", 120, 55, OnPauseClick);
+        _resumeButton = CreateActionButton("Pokracovat", 225, 55, OnResumeClick);
+        _restartButton = CreateActionButton("Restart", 330, 55, OnRestartClick);
+        _stopButton = CreateActionButton("Ukoncit", 435, 55, OnStopClick);
+
+        _doctorDetailButton = CreateActionButton("Lekari / Vypadek", 15, 93, OnDoctorDetailClick);
+        _doctorDetailButton.Size = new Size(135, 28);
+        _ruleTutorButton = CreateActionButton("Sprava pravidel", 160, 93, OnRuleTutorClick);
+        _ruleTutorButton.Size = new Size(130, 28);
+        _sortFairnessButton = CreateActionButton("Seradit dle ferovosti", 300, 93, OnSortFairnessClick);
+        _sortFairnessButton.Size = new Size(155, 28);
 
         // 3) Stavovy radek
         _statusLabel = new Label();
         _statusLabel.Text = "Stav: Ceka na pokyn";
-        _statusLabel.Location = new Point(605, 62);
-        _statusLabel.Size = new Size(180, 20);
+        _statusLabel.Location = new Point(555, 62);
+        _statusLabel.Size = new Size(210, 20);
         Controls.Add(_statusLabel);
 
         _foundLabel = new Label();
         _foundLabel.Text = "Nalezeno: 0";
-        _foundLabel.Location = new Point(790, 62);
-        _foundLabel.Size = new Size(110, 20);
+        _foundLabel.Location = new Point(775, 62);
+        _foundLabel.Size = new Size(115, 20);
         Controls.Add(_foundLabel);
 
         _timeLabel = new Label();
         _timeLabel.Text = "Cas: 0.0 s";
-        _timeLabel.Location = new Point(905, 62);
+        _timeLabel.Location = new Point(900, 62);
         _timeLabel.Size = new Size(110, 20);
         Controls.Add(_timeLabel);
 
         // 4) Tabulka stavu vlaken (Workers)
         Label workersTitle = new Label();
         workersTitle.Text = "Cinnost vypocetnich vlaken:";
-        workersTitle.Location = new Point(15, 100);
+        workersTitle.Location = new Point(15, 130);
         workersTitle.AutoSize = true;
         Controls.Add(workersTitle);
 
         _workersGrid = new DataGridView();
-        _workersGrid.Location = new Point(15, 122);
-        _workersGrid.Size = new Size(995, 170);
+        _workersGrid.Location = new Point(15, 152);
+        _workersGrid.Size = new Size(995, 150);
         _workersGrid.ReadOnly = true;
         _workersGrid.AllowUserToAddRows = false;
         _workersGrid.RowHeadersVisible = false;
@@ -351,7 +361,7 @@ public class HospitalForm : Form
 
         ScheduleResult selected = results[index];
         StringBuilder sb = new StringBuilder();
-        sb.AppendLine("=== " + _loadedConfig.Name + " | Rozpis #" + (index + 1) + " ===");
+        sb.AppendLine("=== " + _loadedConfig.Name + " | Rozpis #" + (index + 1) + " | Skore ferovosti: " + selected.FairnessScore.ToString("F2") + " ===");
         sb.AppendLine();
 
         for (int day = 0; day < _loadedConfig.TotalDays; day++)
@@ -375,6 +385,61 @@ public class HospitalForm : Form
         }
 
         _scheduleDetailBox.Text = sb.ToString();
+    }
+
+    private void OnDoctorDetailClick(object? sender, EventArgs e)
+    {
+        if (_loadedConfig == null || _loadedMatrix == null)
+        {
+            MessageBox.Show("Nejprve nactete JSON scenar.", "Upozorneni");
+            return;
+        }
+
+        ScheduleResult? selected = null;
+        int index = _schedulesList.SelectedIndex;
+        List<ScheduleResult> results = _coordinator.GetResults();
+        if (index >= 0 && index < results.Count)
+        {
+            selected = results[index];
+        }
+
+        DoctorDetailForm form = new DoctorDetailForm(_loadedConfig, _loadedMatrix, selected);
+        form.ShowDialog(this);
+    }
+
+    private void OnRuleTutorClick(object? sender, EventArgs e)
+    {
+        if (_loadedConfig == null)
+        {
+            MessageBox.Show("Nejprve nactete JSON scenar.", "Upozorneni");
+            return;
+        }
+
+        RuleTutorForm form = new RuleTutorForm(_loadedConfig);
+        form.ShowDialog(this);
+    }
+
+    private void OnSortFairnessClick(object? sender, EventArgs e)
+    {
+        if (_loadedConfig == null || _coordinator.FoundCount == 0)
+        {
+            return;
+        }
+
+        _coordinator.SortResultsByFairness(_loadedConfig);
+        List<ScheduleResult> sorted = _coordinator.GetResults();
+        _schedulesList.Items.Clear();
+
+        int maxToShow = sorted.Count > 200 ? 200 : sorted.Count;
+        for (int i = 0; i < maxToShow; i++)
+        {
+            _schedulesList.Items.Add("Rozpis #" + (i + 1) + " (skore " + sorted[i].FairnessScore.ToString("F2") + ")");
+        }
+
+        if (_schedulesList.Items.Count > 0)
+        {
+            _schedulesList.SelectedIndex = 0;
+        }
     }
 
     private void OnFormClosing(object? sender, FormClosingEventArgs e)

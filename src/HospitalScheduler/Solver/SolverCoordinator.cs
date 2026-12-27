@@ -4,8 +4,10 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Threading;
 using HospitalScheduler.Database;
+using HospitalScheduler.Features;
 using HospitalScheduler.Models;
 using HospitalScheduler.Rules;
+using HospitalScheduler.Storage;
 
 namespace HospitalScheduler.Solver;
 
@@ -39,6 +41,7 @@ public class SolverCoordinator
     private int _limitOrTimeoutValue = 0;
     private DatabaseManager? _databaseManager;
     private long _currentRunId = -1;
+    private string _logDirectory = "logs";
 
     public string State { get; private set; } = "Ceka";
     public bool IsRunning { get; private set; } = false;
@@ -66,7 +69,8 @@ public class SolverCoordinator
         RunMode runMode,
         int limitOrTimeoutValue,
         int workerCount,
-        DatabaseManager? databaseManager = null)
+        DatabaseManager? databaseManager = null,
+        string logDirectory = "logs")
     {
         if (IsRunning)
         {
@@ -87,6 +91,8 @@ public class SolverCoordinator
         _runMode = runMode;
         _limitOrTimeoutValue = limitOrTimeoutValue;
         _databaseManager = databaseManager;
+        string runFolder = "run_" + DateTime.Now.ToString("yyyyMMdd_HHmmss_fff") + "_" + Guid.NewGuid().ToString("N").Substring(0, 4);
+        _logDirectory = System.IO.Path.Combine(logDirectory, runFolder);
         _currentRunId = -1;
 
         if (_databaseManager != null)
@@ -172,53 +178,88 @@ public class SolverCoordinator
         ShiftWorker worker = new ShiftWorker(config, engine);
         WorkerStatus status = _workerStatuses[workerId];
 
-        try
+        using (CrashLogger logger = new CrashLogger(workerId, _logDirectory))
         {
-            while (!_cts.IsCancellationRequested)
+            logger.LogEvent("START", "Vlakno #" + workerId + " spusteno.");
+            SaveDbLogSafe(workerId, "START", "Vlakno spusteno");
+
+            try
             {
-                _pauseEvent.Wait(_cts.Token);
-                if (_cts.IsCancellationRequested)
+                while (!_cts.IsCancellationRequested)
                 {
-                    break;
+                    _pauseEvent.Wait(_cts.Token);
+                    if (_cts.IsCancellationRequested)
+                    {
+                        break;
+                    }
+
+                    if (!_taskQueue.TryDequeue(out WorkBranch? branch))
+                    {
+                        break;
+                    }
+
+                    status.State = "Pracuje";
+                    status.CurrentBranch = "Vetev #" + branch.BranchId;
+                    logger.LogEvent("BRANCH", "Prevzata vetev #" + branch.BranchId);
+
+                    worker.SolveBranch(
+                        branch.InitialSchedule,
+                        startSlotIndex,
+                        _pauseEvent,
+                        _cts.Token,
+                        (ScheduleResult result) => HandleSolutionFound(workerId, config, result, logger),
+                        (long checkedCount) =>
+                        {
+                            status.CheckedStates = checkedCount;
+                            if (checkedCount % 2000 == 0)
+                            {
+                                logger.LogEvent("HEARTBEAT", "Zkontrolovano stavu: " + checkedCount);
+                            }
+                        });
+
+                    status.CheckedStates = worker.CheckedStatesCount;
                 }
-
-                if (!_taskQueue.TryDequeue(out WorkBranch? branch))
-                {
-                    break;
-                }
-
-                status.State = "Pracuje";
-                status.CurrentBranch = "Vetev #" + branch.BranchId;
-
-                worker.SolveBranch(
-                    branch.InitialSchedule,
-                    startSlotIndex,
-                    _pauseEvent,
-                    _cts.Token,
-                    (ScheduleResult result) => HandleSolutionFound(workerId, result),
-                    (long checkedCount) => { status.CheckedStates = checkedCount; });
-
-                status.CheckedStates = worker.CheckedStatesCount;
             }
-        }
-        catch (OperationCanceledException)
-        {
-            // Normalni ukonceni vlakna pri Stop nebo Timeout
-        }
+            catch (OperationCanceledException)
+            {
+                logger.LogEvent("CANCEL", "Vlakno preruseno.");
+            }
 
-        if (_cts.IsCancellationRequested)
-        {
-            status.State = "Ukonceno";
+            if (_cts.IsCancellationRequested)
+            {
+                status.State = "Ukonceno";
+            }
+            else
+            {
+                status.State = "Hotovo";
+            }
+            status.CurrentBranch = "-";
+            logger.LogEvent("END", "Vlakno skoncilo ve stavu: " + status.State + ", zkontrolovano: " + status.CheckedStates);
+            SaveDbLogSafe(workerId, "END", "Stav: " + status.State);
         }
-        else
-        {
-            status.State = "Hotovo";
-        }
-        status.CurrentBranch = "-";
     }
 
-    private bool HandleSolutionFound(int workerId, ScheduleResult result)
+    private void SaveDbLogSafe(int workerId, string eventType, string message)
     {
+        if (_databaseManager == null || _currentRunId <= 0)
+        {
+            return;
+        }
+
+        lock (_resultsLock)
+        {
+            _databaseManager.SaveWorkerLog(_currentRunId, workerId, eventType, message);
+        }
+    }
+
+    private bool HandleSolutionFound(
+        int workerId,
+        HospitalConfig config,
+        ScheduleResult result,
+        CrashLogger logger)
+    {
+        result.FairnessScore = FairnessScorer.CalculateFairnessScore(config, result);
+
         lock (_resultsLock)
         {
             if (_runMode == RunMode.Limit && _results.Count >= _limitOrTimeoutValue)
@@ -229,6 +270,7 @@ public class SolverCoordinator
 
             _results.Add(result);
             _workerStatuses[workerId].FoundSolutions = _workerStatuses[workerId].FoundSolutions + 1;
+            logger.LogEvent("SOLUTION", "Nalezen rozpis #" + _results.Count + " (skore: " + result.FairnessScore.ToString("F2") + ")");
 
             if (_databaseManager != null && _currentRunId > 0)
             {
@@ -241,6 +283,14 @@ public class SolverCoordinator
             }
 
             return true;
+        }
+    }
+
+    public void SortResultsByFairness(HospitalConfig config)
+    {
+        lock (_resultsLock)
+        {
+            FairnessScorer.SortByFairness(config, _results);
         }
     }
 
