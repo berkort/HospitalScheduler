@@ -24,6 +24,14 @@ public class HospitalConfig
     public List<PairRule> PairRules { get; }
     public List<AvailabilityRuleEntry> AvailabilityRules { get; }
 
+    /// <summary>Vytvori kompletni konfiguraci nemocnice a pravidel.</summary>
+    /// <param name="name">Nazev nemocnice nebo scenare.</param>
+    /// <param name="totalDays">Celkovy pocet planovanych dnu.</param>
+    /// <param name="doctors">Seznam lekaru.</param>
+    /// <param name="shiftRequirements">Pozadavky na jednotlive smeny.</param>
+    /// <param name="doctorLimits">Limity jednotlivych lekaru.</param>
+    /// <param name="pairRules">Parova pravidla mezi lekari.</param>
+    /// <param name="availabilityRules">Zaznamy dostupnosti nactene ze scenare.</param>
     public HospitalConfig(
         string name,
         int totalDays,
@@ -76,6 +84,9 @@ public class HospitalConfig
         }
     }
 
+    /// <summary>Vyhleda objekt lekare podle presneho jmena.</summary>
+    /// <param name="name">Jmeno lekare.</param>
+    /// <returns>Objekt Doctor nebo null, pokud lekar neexistuje.</returns>
     public Doctor? GetDoctorByName(string name)
     {
         foreach (Doctor doctor in Doctors)

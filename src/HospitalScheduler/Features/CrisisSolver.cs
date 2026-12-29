@@ -7,6 +7,13 @@ namespace HospitalScheduler.Features;
 // Extra funkce #1: Hleda minimalni zaskok za nemocneho lekare v konkretnim dni
 public static class CrisisSolver
 {
+    /// <summary>Najde vsechny mozne nahradniky za nemocneho lekare v zadanem dni bez poruseni pravidel.</summary>
+    /// <param name="config">Konfigurace nemocnice.</param>
+    /// <param name="matrix">Aktualni matice dostupnosti.</param>
+    /// <param name="baseSchedule">Puvodni platny rozpis.</param>
+    /// <param name="sickDoctorName">Jmeno nemocneho lekare.</param>
+    /// <param name="sickDay">Index dne vypadku (od 0).</param>
+    /// <returns>Seznam upravenych platnych rozpisu se zaskokem.</returns>
     public static List<ScheduleResult> FindReplacements(
         HospitalConfig config,
         AvailabilityMatrix matrix,

@@ -11,6 +11,9 @@ public class CrashLogger : IDisposable
     private readonly StreamWriter _writer;
     private bool _isDisposed = false;
 
+    /// <summary>Otevre logovaci soubor pro konkretni vlakno v dane slozce.</summary>
+    /// <param name="workerId">Cislo pracovniho vlakna.</param>
+    /// <param name="logDirectory">Cilova slozka pro logy.</param>
     public CrashLogger(int workerId, string logDirectory = "logs")
     {
         if (!Directory.Exists(logDirectory))
@@ -23,6 +26,9 @@ public class CrashLogger : IDisposable
         _writer = new StreamWriter(_fileStream);
     }
 
+    /// <summary>Zapise udalost do souboru a vynuti jeji okamzite ulozeni na fyzicky disk.</summary>
+    /// <param name="eventType">Typ udalosti (napr. START, BRANCH, SOLUTION, HEARTBEAT).</param>
+    /// <param name="message">Textovy popis udalosti.</param>
     public void LogEvent(string eventType, string message)
     {
         lock (_writeLock)
@@ -42,6 +48,7 @@ public class CrashLogger : IDisposable
         }
     }
 
+    /// <summary>Bezpecne uzavre zapisovac a uvolni souborovy stream.</summary>
     public void Dispose()
     {
         lock (_writeLock)

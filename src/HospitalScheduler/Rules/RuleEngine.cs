@@ -37,16 +37,30 @@ public class RuleEngine
         }
     }
 
+    /// <summary>Vytvori klic pro slovnik rozpisu ve formatu 'den_smena'.</summary>
+    /// <param name="day">Index dne.</param>
+    /// <param name="shiftType">Typ smeny ('day' nebo 'night').</param>
+    /// <returns>Klic ve formatu napr. '0_day'.</returns>
     public static string MakeShiftKey(int day, string shiftType)
     {
         return day + "_" + shiftType;
     }
 
+    /// <summary>Overi dostupnost jednoho lekare na dane smene.</summary>
+    /// <param name="doctorName">Jmeno lekare.</param>
+    /// <param name="day">Index dne.</param>
+    /// <param name="shiftType">Typ smeny.</param>
+    /// <returns>True, pokud je lekar dostupny.</returns>
     public bool CheckAvailability(string doctorName, int day, string shiftType)
     {
         return _availabilityMatrix.IsAvailable(doctorName, day, shiftType);
     }
 
+    /// <summary>Overi pocet lekaru a min/max pocty atestaci na dane smene.</summary>
+    /// <param name="day">Index dne.</param>
+    /// <param name="shiftType">Typ smeny.</param>
+    /// <param name="assignedDoctors">Seznam lekaru prirazenych na tuto smenu.</param>
+    /// <returns>True, pokud jsou pozadavky smeny splneny.</returns>
     public bool CheckShiftRequirements(int day, string shiftType, List<string> assignedDoctors)
     {
         string key = MakeShiftKey(day, shiftType);
@@ -110,6 +124,13 @@ public class RuleEngine
         return true;
     }
 
+    /// <summary>Overi osobni limity a odpocinkova pravidla konkretniho lekare.</summary>
+    /// <param name="schedule">Aktualni rozpis smen.</param>
+    /// <param name="doctorName">Jmeno kontrolovaneho lekare.</param>
+    /// <param name="day">Index prave prirazovaneho dne.</param>
+    /// <param name="shiftType">Typ smeny.</param>
+    /// <param name="isFinalCheck">True pri kontrole kompletniho rozpisu (kontroluje i minima).</param>
+    /// <returns>True, pokud nejsou limity poruseny.</returns>
     public bool CheckDoctorLimits(
         Dictionary<string, List<string>> schedule,
         string doctorName,
@@ -222,6 +243,10 @@ public class RuleEngine
         return true;
     }
 
+    /// <summary>Overi parova pravidla mezi lekari na stejne smene.</summary>
+    /// <param name="day">Index dne.</param>
+    /// <param name="assignedDoctors">Seznam lekaru prirazenych na tuto smenu.</param>
+    /// <returns>True, pokud jsou vsechna parova pravidla splnena.</returns>
     public bool CheckPairRules(int day, List<string> assignedDoctors)
     {
         bool isWeekend = (day % 7 == 5) || (day % 7 == 6);
@@ -288,6 +313,13 @@ public class RuleEngine
         return true;
     }
 
+    /// <summary>Provede kompletni kontrolu jedne smeny (dostupnost, atestace, pary, limity, vlastni pravidla).</summary>
+    /// <param name="schedule">Aktualni rozpis smen.</param>
+    /// <param name="day">Index dne.</param>
+    /// <param name="shiftType">Typ smeny.</param>
+    /// <param name="assignedDoctors">Skupina lekaru na smene.</param>
+    /// <param name="isFinalCheck">True pri zaverecne kontrole celeho rozpisu.</param>
+    /// <returns>True, pokud je prirazeni smeny platne.</returns>
     public bool IsShiftValid(
         Dictionary<string, List<string>> schedule,
         int day,
@@ -332,7 +364,11 @@ public class RuleEngine
         return true;
     }
 
-    // Vcasna kontrola minim pro vsechny lekare (i ty, kteri zrovna neslouzi)
+    /// <summary>Vcasna kontrola minim pro vsechny lekare (i ty, kteri zrovna neslouzi).</summary>
+    /// <param name="schedule">Aktualni rozpis smen.</param>
+    /// <param name="day">Index prave dokonceneho dne.</param>
+    /// <param name="shiftType">Typ prave dokoncene smeny.</param>
+    /// <returns>True, pokud vsichni lekari stale mohou splnit sve minimalni pocty smen.</returns>
     public bool CheckEarlyMinLimits(Dictionary<string, List<string>> schedule, int day, string shiftType)
     {
         foreach (DoctorLimit limit in _config.DoctorLimits)
@@ -382,7 +418,9 @@ public class RuleEngine
         return true;
     }
 
-    // Zkontroluje celkove limity (min smen, volne vikendy) pro vsechny lekare na konci rozpisu
+    /// <summary>Zkontroluje celkove limity (min smen, volne vikendy) pro vsechny lekare na konci rozpisu.</summary>
+    /// <param name="schedule">Kompletni rozpis smen.</param>
+    /// <returns>True, pokud vsichni lekari splnuji sve celkove limity.</returns>
     public bool CheckFinalLimits(Dictionary<string, List<string>> schedule)
     {
         foreach (DoctorLimit limit in _config.DoctorLimits)

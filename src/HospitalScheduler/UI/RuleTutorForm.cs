@@ -24,6 +24,8 @@ public class RuleTutorForm : Form
     private ComboBox _pairDoc1Combo = null!;
     private ComboBox _pairDoc2Combo = null!;
 
+    /// <summary>Otevre dialog pro zive pridavani a odebirani limitu a parovych pravidel.</summary>
+    /// <param name="config">Aktivni konfigurace nemocnice.</param>
     public RuleTutorForm(HospitalConfig config)
     {
         _config = config;

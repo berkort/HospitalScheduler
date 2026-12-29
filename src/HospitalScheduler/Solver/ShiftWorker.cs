@@ -43,7 +43,11 @@ public class ShiftWorker
         get { return _slots.Count; }
     }
 
-    // Jednoduchy synchronni vypocet (pouziva se pro testy i generovani startovacich vetvi)
+    /// <summary>Synchronne vyhleda platne rozpisy (pouziva se pro testy a jednoduche spusteni).</summary>
+    /// <param name="initialSchedule">Volitelny predvyplneny castecny rozpis.</param>
+    /// <param name="startSlotIndex">Index smeny, od ktere se ma pokracovat.</param>
+    /// <param name="maxResults">Maximalni pocet hledanych rozpisu (null = bez omezeni).</param>
+    /// <returns>Seznam nalezenych platnych rozpisu.</returns>
     public List<ScheduleResult> Solve(
         Dictionary<string, List<string>>? initialSchedule = null,
         int startSlotIndex = 0,
@@ -80,7 +84,9 @@ public class ShiftWorker
         return results;
     }
 
-    // Vygeneruje vsechny platne castecne rozvrhy do urcite hloubky (pro rozdeleni prace mezi vlakna)
+    /// <summary>Vygeneruje vsechny platne castecne rozvrhy do urcite hloubky pro rozdeleni mezi vlakna.</summary>
+    /// <param name="depthSlots">Pocet uvodnich smen, ktere se maji predpocitat.</param>
+    /// <returns>Seznam startovacich vetvi pro frontu ukolu.</returns>
     public List<Dictionary<string, List<string>>> GenerateInitialBranches(int depthSlots)
     {
         List<Dictionary<string, List<string>>> branches = new List<Dictionary<string, List<string>>>();
@@ -116,7 +122,13 @@ public class ShiftWorker
         return branches;
     }
 
-    // Paralelni beh jednoho vlakna nad jednou startovaci vetvi s podporou pauzy a stornovani
+    /// <summary>Spusti paralelni vypocet nad jednou startovaci vetvi s podporou pauzy a stornovani.</summary>
+    /// <param name="initialSchedule">Startovaci castecny rozpis.</param>
+    /// <param name="startSlotIndex">Index smeny, kde ma vlakno pokracovat.</param>
+    /// <param name="pauseEvent">Synchronizacni zavora pro pozastaveni.</param>
+    /// <param name="cancellationToken">Token pro okamzite ukonceni.</param>
+    /// <param name="onSolutionFound">Callback volany pri nalezeni platneho rozpisu.</param>
+    /// <param name="onProgress">Callback pro hlaseni poctu zkontrolovanych stavu.</param>
     public void SolveBranch(
         Dictionary<string, List<string>> initialSchedule,
         int startSlotIndex,
@@ -147,6 +159,8 @@ public class ShiftWorker
         }
     }
 
+    /// <summary>Predbezna kontrola, zda ma kazda smena i cely den dostatek dostupnych lekaru.</summary>
+    /// <returns>True, pokud zakladni pocty lekaru vychazeji, jinak false.</returns>
     public bool HasEnoughAvailableDoctorsForAllDays()
     {
         for (int day = 0; day < _config.TotalDays; day++)

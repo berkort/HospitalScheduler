@@ -6,6 +6,10 @@ namespace HospitalScheduler.Features;
 // Pocita skore unavy a ferovosti rozpisu (cim nizsi skore, tim vyvazenejsi rozpis)
 public static class FairnessScorer
 {
+    /// <summary>Spocita body unavy pro kazdeho lekare v danem rozpisu.</summary>
+    /// <param name="config">Konfigurace nemocnice (obsahuje seznam lekaru a preference).</param>
+    /// <param name="schedule">Hodnoceny rozpis smen.</param>
+    /// <returns>Slovnik jmeno lekare -> celkova unava v bodech.</returns>
     public static Dictionary<string, double> GetDoctorFatigueBreakdown(
         HospitalConfig config,
         ScheduleResult schedule)
@@ -54,6 +58,10 @@ public static class FairnessScorer
         return fatigueMap;
     }
 
+    /// <summary>Vypocte celkove skore ferovosti rozpisu (cim nizsi, tim vyvazenejsi).</summary>
+    /// <param name="config">Konfigurace nemocnice.</param>
+    /// <param name="schedule">Hodnoceny rozpis.</param>
+    /// <returns>Ciselne skore ferovosti.</returns>
     public static double CalculateFairnessScore(HospitalConfig config, ScheduleResult schedule)
     {
         Dictionary<string, double> fatigueMap = GetDoctorFatigueBreakdown(config, schedule);
@@ -85,6 +93,9 @@ public static class FairnessScorer
         return score;
     }
 
+    /// <summary>Ohodnoti vsechny rozpisy v seznamu a seradi je vzestupne od nejferovejsiho.</summary>
+    /// <param name="config">Konfigurace nemocnice.</param>
+    /// <param name="results">Seznam rozpisu k serazeni.</param>
     public static void SortByFairness(HospitalConfig config, List<ScheduleResult> results)
     {
         foreach (ScheduleResult item in results)

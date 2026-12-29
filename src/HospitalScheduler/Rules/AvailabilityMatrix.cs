@@ -14,6 +14,9 @@ public class AvailabilityMatrix
     private readonly List<string> _knownDoctors;
     private readonly HashSet<string> _blockedShifts;
 
+    /// <summary>Inicializuje matici dostupnosti pro zadane lekare a pocet dnu.</summary>
+    /// <param name="doctors">Seznam lekaru.</param>
+    /// <param name="totalDays">Pocet planovanych dnu.</param>
     public AvailabilityMatrix(List<Doctor> doctors, int totalDays)
     {
         TotalDays = InputValidator.ValidatePositiveInt(totalDays, "totalDays");
@@ -31,6 +34,11 @@ public class AvailabilityMatrix
         return doctorName + "_" + day + "_" + shiftType;
     }
 
+    /// <summary>Nastavi, zda je lekar v konkretni den a smenu dostupny.</summary>
+    /// <param name="doctorName">Jmeno lekare.</param>
+    /// <param name="day">Index dne (od 0).</param>
+    /// <param name="shiftType">Typ smeny ('day' nebo 'night').</param>
+    /// <param name="isAvailable">True pro povoleni, false pro zablokovani.</param>
     public void SetAvailable(string doctorName, int day, string shiftType, bool isAvailable)
     {
         if (!_knownDoctors.Contains(doctorName))
@@ -55,12 +63,20 @@ public class AvailabilityMatrix
         }
     }
 
+    /// <summary>Zablokuje lekari denni i nocni smenu v dany den.</summary>
+    /// <param name="doctorName">Jmeno lekare.</param>
+    /// <param name="day">Index dne (od 0).</param>
     public void BlockDay(string doctorName, int day)
     {
         SetAvailable(doctorName, day, "day", false);
         SetAvailable(doctorName, day, "night", false);
     }
 
+    /// <summary>Overi, zda muze lekar nastoupit na zadanou smenu.</summary>
+    /// <param name="doctorName">Jmeno lekare.</param>
+    /// <param name="day">Index dne (od 0).</param>
+    /// <param name="shiftType">Typ smeny ('day' nebo 'night').</param>
+    /// <returns>True, pokud neni smena zablokovana.</returns>
     public bool IsAvailable(string doctorName, int day, string shiftType)
     {
         if (!_knownDoctors.Contains(doctorName))

@@ -46,6 +46,7 @@ public class HospitalForm : Form
     private ListBox _schedulesList = null!;
     private TextBox _scheduleDetailBox = null!;
 
+    /// <summary>Inicializuje hlavni okno aplikace, databazi a casovac pro aktualizaci stavu vlaken.</summary>
     public HospitalForm()
     {
         _coordinator = new SolverCoordinator();

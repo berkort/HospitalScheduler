@@ -6,6 +6,10 @@ namespace HospitalScheduler.Validation;
 // Pomocna trida pro validaci vstupu (princip DRY - spolecna kontrola na jednom miste)
 public static class InputValidator
 {
+    /// <summary>Overi, ze text neni null ani prazdny a ostriha okrajove mezery.</summary>
+    /// <param name="value">Kontrolovany textovy retezec.</param>
+    /// <param name="fieldName">Nazev pole pro pripadnou chybovou hlasku.</param>
+    /// <returns>Ocisteny neprázdny retezec.</returns>
     public static string ValidateNonEmptyString(string value, string fieldName)
     {
         if (value == null)
@@ -22,6 +26,10 @@ public static class InputValidator
         return cleaned;
     }
 
+    /// <summary>Overi, ze cele cislo je vetsi nebo rovno nule.</summary>
+    /// <param name="value">Kontrolovane cislo.</param>
+    /// <param name="fieldName">Nazev pole pro pripadnou chybovou hlasku.</param>
+    /// <returns>Overene nezaporne cislo.</returns>
     public static int ValidateNonNegativeInt(int value, string fieldName)
     {
         if (value < 0)
@@ -32,6 +40,10 @@ public static class InputValidator
         return value;
     }
 
+    /// <summary>Overi, ze cele cislo je kladne (vetsi nez nula).</summary>
+    /// <param name="value">Kontrolovane cislo.</param>
+    /// <param name="fieldName">Nazev pole pro pripadnou chybovou hlasku.</param>
+    /// <returns>Overene kladne cislo.</returns>
     public static int ValidatePositiveInt(int value, string fieldName)
     {
         if (value <= 0)
@@ -42,6 +54,9 @@ public static class InputValidator
         return value;
     }
 
+    /// <summary>Overi, ze typ smeny je 'day' nebo 'night'.</summary>
+    /// <param name="shiftType">Typ smeny.</param>
+    /// <returns>Validovany typ smeny.</returns>
     public static string ValidateShiftType(string shiftType)
     {
         string cleaned = ValidateNonEmptyString(shiftType, "shiftType");
@@ -53,6 +68,10 @@ public static class InputValidator
         return cleaned;
     }
 
+    /// <summary>Ocisti seznam retezcu od mezer a odstrani duplicity.</summary>
+    /// <param name="items">Vstupni seznam retezcu (muze byt null).</param>
+    /// <param name="fieldName">Nazev pole pro chybovou hlasku.</param>
+    /// <returns>Novy seznam unikatnich neprazdnych retezcu.</returns>
     public static List<string> ValidateStringList(List<string>? items, string fieldName)
     {
         List<string> result = new List<string>();

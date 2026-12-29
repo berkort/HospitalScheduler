@@ -20,6 +20,9 @@ public class DatabaseManager
     private readonly string _connectionString;
     private readonly string _schemaPath;
 
+    /// <summary>Inicializuje spravce databaze pro zadany soubor DB a SQL schema.</summary>
+    /// <param name="dbPath">Cesta k SQLite databazovemu souboru.</param>
+    /// <param name="schemaPath">Volitelna cesta k souboru schema.sql.</param>
     public DatabaseManager(string dbPath = "hospital.db", string? schemaPath = null)
     {
         _connectionString = "Data Source=" + dbPath;
@@ -49,6 +52,7 @@ public class DatabaseManager
         return connection;
     }
 
+    /// <summary>Vytvori tabulky v databazi podle souboru schema.sql, pokud jeste neexistuji.</summary>
     public void Initialize()
     {
         if (!File.Exists(_schemaPath))
@@ -66,6 +70,10 @@ public class DatabaseManager
         }
     }
 
+    /// <summary>Zalozi novy zaznam behu vypoctu a vrati jeho ID.</summary>
+    /// <param name="hospitalName">Nazev nemocnice.</param>
+    /// <param name="runMode">Textovy popis rezimu vypoctu.</param>
+    /// <returns>Pridelene ID behu v databazi.</returns>
     public long CreateRun(string hospitalName, string runMode)
     {
         string nowText = DateTime.Now.ToString("O");
@@ -86,6 +94,9 @@ public class DatabaseManager
         }
     }
 
+    /// <summary>Aktualizuje stav beziciho nebo ukonceneho vypoctu.</summary>
+    /// <param name="runId">ID behu v tabulce runs.</param>
+    /// <param name="status">Novy stav (napr. RUNNING, FINISHED, STOPPED).</param>
     public void UpdateRunStatus(long runId, string status)
     {
         using (SqliteConnection connection = Connect())
@@ -98,6 +109,11 @@ public class DatabaseManager
         }
     }
 
+    /// <summary>Ulozi kompletni rozpis i jeho jednotlive smeny v jedne databazove transakci.</summary>
+    /// <param name="runId">ID behu, ke kteremu rozpis patri.</param>
+    /// <param name="scheduleDict">Slovnik smen rozpisu.</param>
+    /// <param name="fairnessScore">Vypoctene skore ferovosti.</param>
+    /// <returns>Pridelene ID ulozeneho rozpisu.</returns>
     public long SaveSchedule(long runId, Dictionary<string, List<string>> scheduleDict, double fairnessScore = 0.0)
     {
         string nowText = DateTime.Now.ToString("O");
@@ -147,6 +163,10 @@ public class DatabaseManager
         }
     }
 
+    /// <summary>Vrati vsechny ulozene smeny konkretniho lekare v ramci daneho behu.</summary>
+    /// <param name="runId">ID behu.</param>
+    /// <param name="doctorName">Jmeno lekare.</param>
+    /// <returns>Seznam smen lekare serazeny podle rozpisu a dne.</returns>
     public List<DoctorShiftRecord> GetSchedulesForDoctor(long runId, string doctorName)
     {
         List<DoctorShiftRecord> records = new List<DoctorShiftRecord>();
@@ -180,6 +200,11 @@ public class DatabaseManager
         return records;
     }
 
+    /// <summary>Ulozi udalost pracovniho vlakna do databaze.</summary>
+    /// <param name="runId">ID behu.</param>
+    /// <param name="workerId">Cislo vlakna.</param>
+    /// <param name="eventType">Typ udalosti (napr. START, END).</param>
+    /// <param name="message">Popis udalosti.</param>
     public void SaveWorkerLog(long runId, int workerId, string eventType, string message)
     {
         string nowText = DateTime.Now.ToString("O");

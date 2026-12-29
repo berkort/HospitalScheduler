@@ -6,6 +6,7 @@ namespace HospitalScheduler;
 
 internal static class Program
 {
+    /// <summary>Hlavni vstupni bod aplikace (spusti hlavni okno bez automatickeho vypoctu).</summary>
     [STAThread]
     private static void Main()
     {

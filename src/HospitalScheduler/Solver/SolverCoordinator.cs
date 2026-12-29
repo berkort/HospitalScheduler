@@ -63,6 +63,14 @@ public class SolverCoordinator
         get { return _stopwatch.Elapsed.TotalSeconds; }
     }
 
+    /// <summary>Spusti paralelni vypocet rozpisu na zadanem poctu vlaken.</summary>
+    /// <param name="config">Konfigurace nemocnice a pravidel.</param>
+    /// <param name="matrix">Matice dostupnosti lekaru.</param>
+    /// <param name="runMode">Rezim behu (Unlimited, Limit, Timeout).</param>
+    /// <param name="limitOrTimeoutValue">Hodnota N pro Limit nebo pocet sekund pro Timeout.</param>
+    /// <param name="workerCount">Pocet pracovnich vlaken.</param>
+    /// <param name="databaseManager">Volitelny spravce SQLite databaze.</param>
+    /// <param name="logDirectory">Korenova slozka pro ukladani logu vlaken.</param>
     public void Start(
         HospitalConfig config,
         AvailabilityMatrix matrix,
@@ -286,6 +294,8 @@ public class SolverCoordinator
         }
     }
 
+    /// <summary>Seradi nalezene rozpisy od nejferovejsiho podle skore unavy.</summary>
+    /// <param name="config">Konfigurace nemocnice pro vypocet skore.</param>
     public void SortResultsByFairness(HospitalConfig config)
     {
         lock (_resultsLock)
@@ -327,6 +337,7 @@ public class SolverCoordinator
         }
     }
 
+    /// <summary>Pozastavi vsechna pracovni vlakna pomoci ManualResetEventSlim.</summary>
     public void Pause()
     {
         if (!IsRunning || IsPaused)
@@ -347,6 +358,7 @@ public class SolverCoordinator
         }
     }
 
+    /// <summary>Obnovi pozastaveny vypocet.</summary>
     public void Resume()
     {
         if (!IsRunning || !IsPaused)
@@ -359,6 +371,7 @@ public class SolverCoordinator
         _pauseEvent.Set();
     }
 
+    /// <summary>Okamzite ukonci vsechna vlakna a zastavi vypocet.</summary>
     public void Stop()
     {
         if (!IsRunning && _threads.Count == 0)
@@ -383,6 +396,7 @@ public class SolverCoordinator
         IsPaused = false;
     }
 
+    /// <summary>Blokujici cekani na dokonceni vsech pracovnich vlaken.</summary>
     public void WaitForCompletion()
     {
         foreach (Thread thread in _threads)
@@ -402,6 +416,8 @@ public class SolverCoordinator
         }
     }
 
+    /// <summary>Vrati bezpecnou kopii aktualniho stavu vsech pracovnich vlaken.</summary>
+    /// <returns>Seznam stavu jednotlivych vlaken.</returns>
     public List<WorkerStatus> GetWorkerStatuses()
     {
         List<WorkerStatus> snapshot = new List<WorkerStatus>();
@@ -417,6 +433,8 @@ public class SolverCoordinator
         return snapshot;
     }
 
+    /// <summary>Vrati bezpecnou kopii dosud nalezenych rozpisu.</summary>
+    /// <returns>Seznam nalezenych rozpisu.</returns>
     public List<ScheduleResult> GetResults()
     {
         lock (_resultsLock)

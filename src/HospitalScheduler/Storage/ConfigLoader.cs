@@ -135,6 +135,9 @@ internal class AvailabilityJsonDto
 // Nacita konfiguraci nemocnice z JSON souboru do objektu HospitalConfig a AvailabilityMatrix
 public static class ConfigLoader
 {
+    /// <summary>Nacte konfiguraci nemocnice a matici dostupnosti ze zadaneho JSON souboru.</summary>
+    /// <param name="filePath">Cesta k JSON souboru se scenarem.</param>
+    /// <returns>Dvojice (HospitalConfig, AvailabilityMatrix).</returns>
     public static (HospitalConfig Config, AvailabilityMatrix Matrix) LoadFromFile(string filePath)
     {
         if (!File.Exists(filePath))

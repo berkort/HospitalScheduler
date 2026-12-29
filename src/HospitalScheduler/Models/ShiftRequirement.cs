@@ -12,6 +12,12 @@ public class ShiftRequirement
     public Dictionary<string, int> MinQualifications { get; }
     public Dictionary<string, int> MaxQualifications { get; }
 
+    /// <summary>Vytvori pozadavek na jednu konkretni smenu.</summary>
+    /// <param name="day">Index dne (od 0).</param>
+    /// <param name="shiftType">Typ smeny ('day' nebo 'night').</param>
+    /// <param name="requiredCount">Pozadovany pocet lekaru na smene.</param>
+    /// <param name="minQualifications">Minimalni pocty atestaci (slovnik atestace -> pocet).</param>
+    /// <param name="maxQualifications">Maximalni pocty atestaci (slovnik atestace -> pocet).</param>
     public ShiftRequirement(
         int day,
         string shiftType,

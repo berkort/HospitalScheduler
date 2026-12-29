@@ -25,6 +25,10 @@ public class DoctorDetailForm : Form
     private Button _unblockButton = null!;
     private Button _crisisButton = null!;
 
+    /// <summary>Otevre dialog pro detail lekare, upravu jeho dostupnosti a simulaci vypadku.</summary>
+    /// <param name="config">Aktivni konfigurace nemocnice.</param>
+    /// <param name="matrix">Aktivni matice dostupnosti.</param>
+    /// <param name="selectedSchedule">Aktualne vybrany platny rozpis (muze byt null).</param>
     public DoctorDetailForm(
         HospitalConfig config,
         AvailabilityMatrix matrix,

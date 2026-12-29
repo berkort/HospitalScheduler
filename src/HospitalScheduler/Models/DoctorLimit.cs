@@ -19,6 +19,19 @@ public class DoctorLimit
     public int RestDaysAfterNight { get; }
     public int MinFreeWeekends { get; }
 
+    /// <summary>Vytvori sadu ciselnych a odpocinkovych limitu pro jednoho lekare.</summary>
+    /// <param name="doctorName">Jmeno lekare.</param>
+    /// <param name="startDay">Pocatecni den intervalu (vcetne).</param>
+    /// <param name="endDay">Koncovy den intervalu (vcetne).</param>
+    /// <param name="minShifts">Minimalni pocet smen v intervalu.</param>
+    /// <param name="maxShifts">Maximalni pocet smen v intervalu (null = bez limitu).</param>
+    /// <param name="shiftTypeFilter">Filtr smen ('any', 'day' nebo 'night').</param>
+    /// <param name="maxConsecutiveDays">Maximalni pocet po sobe jdoucich dnu v praci.</param>
+    /// <param name="maxShiftsPerDay">Maximalni pocet smen za jeden den.</param>
+    /// <param name="noDayAfterNight">Zakaz denni smeny ihned po nocni.</param>
+    /// <param name="noConsecutiveNights">Zakaz dvou nocnich smen po sobe.</param>
+    /// <param name="restDaysAfterNight">Pocet povinnych dnu volna po nocni smene.</param>
+    /// <param name="minFreeWeekends">Minimalni pocet volnych vikendu za obdobi.</param>
     public DoctorLimit(
         string doctorName,
         int startDay,

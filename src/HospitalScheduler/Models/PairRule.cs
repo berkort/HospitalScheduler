@@ -13,6 +13,11 @@ public class PairRule
     public List<string> AllowedPartners { get; }
     public string DayFilter { get; }
 
+    /// <summary>Vytvori pravidlo vztahu mezi lekari na stejne smene.</summary>
+    /// <param name="ruleType">Typ pravidla ('forbidden_together', 'requires_one_of', 'only_together_on').</param>
+    /// <param name="doctors">Seznam lekaru, kterych se pravidlo tyka.</param>
+    /// <param name="allowedPartners">Seznam povolenych partneru (pro 'requires_one_of').</param>
+    /// <param name="dayFilter">Platnost dle dne ('any', 'weekday', 'weekend').</param>
     public PairRule(
         string ruleType,
         List<string> doctors,
