@@ -1,8 +1,8 @@
 # Dokumentace projektu: HospitalScheduler
 
 **Název projektu:** HospitalScheduler – Plánování služeb lékařů v nemocnici  
-**Autor:** berkort (doplňte celé jméno a školní e-mail)  
-**Datum vypracování:** 28. 12. 2026  
+**Autor:** Svocák Filip (`svocak@spsejecna.cz`)  
+**Datum vypracování:** 1. 1. 2027  
 **Škola:** SPŠE Ječná  
 **Typ projektu:** Školní projekt (Programové vybavení)
 
@@ -226,7 +226,7 @@ Testy jsou implementovány v projektu `test/HospitalScheduler.Tests` pomocí fra
 
 ## 10. Přehled verzí, známé chyby a licence
 
-- **Verze 1.0 (28. 12. 2026):** Kompletní funkční verze s WinForms UI, paralelním řešičem, SQLite databází, logováním a rozšířenými funkcemi.
+- **Verze 1.0 (1. 1. 2027):** Kompletní funkční verze s WinForms UI, paralelním řešičem, SQLite databází, logováním a rozšířenými funkcemi.
 - **Známá omezení:**
   - V režimu `Unlimited` na velkých scénářích s miliony kombinací je nutné počítat s dlouhou dobou výpočtu (doporučeno použít `Limit` nebo `Timeout`).
   - Seznam v UI zobrazuje prvních 200 nalezených rozpisů pro zachování plynulosti uživatelského rozhraní (všechny nalezené rozpisy jsou však uloženy v databázi).
