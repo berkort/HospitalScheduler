@@ -76,33 +76,37 @@ public class FeaturesTests
     [TestMethod]
     public void CrisisSolverFindsReplacementForSickDoctor()
     {
-        (HospitalConfig config, AvailabilityMatrix matrix) = ConfigLoader.LoadFromFile(GetScenarioPath("vt2_availability.json"));
-        RuleEngine engine = new RuleEngine(config, matrix);
-        ShiftWorker worker = new ShiftWorker(config, engine);
+        // 1) Na VU3 je 8 lekaru, takze za Hanu v den, kdy slouzi, musi existovat platny zaskok
+        (HospitalConfig vu3Config, AvailabilityMatrix vu3Matrix) = ConfigLoader.LoadFromFile(GetScenarioPath("vu3_qualifications.json"));
+        RuleEngine vu3Engine = new RuleEngine(vu3Config, vu3Matrix);
+        ShiftWorker vu3Worker = new ShiftWorker(vu3Config, vu3Engine);
 
-        List<ScheduleResult> baseResults = worker.Solve(maxResults: 1);
-        Assert.AreEqual(1, baseResults.Count);
+        List<ScheduleResult> vu3Results = vu3Worker.Solve(maxResults: 1);
+        Assert.AreEqual(1, vu3Results.Count);
 
-        // Najdeme den, kdy v zakladnim rozpisu slouzi Eva, a zkusime najit zaskok
-        ScheduleResult baseSchedule = baseResults[0];
-        int evaDay = -1;
-        for (int day = 0; day < config.TotalDays; day++)
+        ScheduleResult baseSchedule = vu3Results[0];
+        string day0Key = RuleEngine.MakeShiftKey(0, "day");
+        string sickDoctor = baseSchedule.Assignments[day0Key][0];
+
+        List<ScheduleResult> replacements = CrisisSolver.FindReplacements(vu3Config, vu3Matrix, baseSchedule, sickDoctor, 0);
+        Assert.IsTrue(replacements.Count > 0);
+
+        // Overime, ze v nahradnim rozpisu nemocny lekar v dany den uz neslouzi a ostatni dny zustaly stejne
+        Assert.IsFalse(replacements[0].Assignments[day0Key].Contains(sickDoctor));
+        for (int day = 1; day < vu3Config.TotalDays; day++)
         {
-            string dayKey = RuleEngine.MakeShiftKey(day, "day");
-            string nightKey = RuleEngine.MakeShiftKey(day, "night");
-            if ((baseSchedule.Assignments.ContainsKey(dayKey) && baseSchedule.Assignments[dayKey].Contains("Eva"))
-                || (baseSchedule.Assignments.ContainsKey(nightKey) && baseSchedule.Assignments[nightKey].Contains("Eva")))
-            {
-                evaDay = day;
-                break;
-            }
+            string dKey = RuleEngine.MakeShiftKey(day, "day");
+            CollectionAssert.AreEqual(baseSchedule.Assignments[dKey], replacements[0].Assignments[dKey]);
         }
 
-        if (evaDay >= 0)
-        {
-            List<ScheduleResult> replacements = CrisisSolver.FindReplacements(config, matrix, baseSchedule, "Eva", evaDay);
-            Assert.IsTrue(replacements.Count >= 0);
-        }
+        // 2) Na VO1 (jen 2 lekari) neni pri vypadku jednoho z nich mozne najit zaskok
+        (HospitalConfig vo1Config, AvailabilityMatrix vo1Matrix) = ConfigLoader.LoadFromFile(GetScenarioPath("vo1_simple.json"));
+        RuleEngine vo1Engine = new RuleEngine(vo1Config, vo1Matrix);
+        ShiftWorker vo1Worker = new ShiftWorker(vo1Config, vo1Engine);
+        List<ScheduleResult> vo1Results = vo1Worker.Solve(maxResults: 1);
+
+        List<ScheduleResult> vo1Replacements = CrisisSolver.FindReplacements(vo1Config, vo1Matrix, vo1Results[0], "Adam", 0);
+        Assert.AreEqual(0, vo1Replacements.Count);
     }
 
     [TestMethod]

@@ -41,9 +41,39 @@ public static class CrisisSolver
         AvailabilityMatrix tempMatrix = CloneMatrixWithBlockedDay(config, matrix, sickDoctorName, sickDay);
         RuleEngine engine = new RuleEngine(config, tempMatrix);
 
-        string targetShift = worksDay ? "day" : "night";
+        if (worksDay && !worksNight)
+        {
+            TryReplaceOnSingleShift(config, engine, baseSchedule.Assignments, sickDoctorName, sickDay, "day", replacements);
+        }
+        else if (!worksDay && worksNight)
+        {
+            TryReplaceOnSingleShift(config, engine, baseSchedule.Assignments, sickDoctorName, sickDay, "night", replacements);
+        }
+        else
+        {
+            // Pokud mel lekar vyjimkou obe smeny v jednom dni, zkusime nahradit nejprve denni a pak nocni
+            List<ScheduleResult> afterDay = new List<ScheduleResult>();
+            TryReplaceOnSingleShift(config, engine, baseSchedule.Assignments, sickDoctorName, sickDay, "day", afterDay);
+            foreach (ScheduleResult partial in afterDay)
+            {
+                TryReplaceOnSingleShift(config, engine, partial.Assignments, sickDoctorName, sickDay, "night", replacements);
+            }
+        }
+
+        return replacements;
+    }
+
+    private static void TryReplaceOnSingleShift(
+        HospitalConfig config,
+        RuleEngine engine,
+        Dictionary<string, List<string>> baseAssignments,
+        string sickDoctorName,
+        int sickDay,
+        string targetShift,
+        List<ScheduleResult> replacements)
+    {
         string targetKey = RuleEngine.MakeShiftKey(sickDay, targetShift);
-        List<string> originalGroup = baseSchedule.Assignments[targetKey];
+        List<string> originalGroup = baseAssignments[targetKey];
 
         foreach (Doctor candidate in config.Doctors)
         {
@@ -67,7 +97,7 @@ public static class CrisisSolver
             }
             newGroup.Add(candidate.Name);
 
-            Dictionary<string, List<string>> candidateSchedule = ScheduleResult.CloneAssignments(baseSchedule.Assignments);
+            Dictionary<string, List<string>> candidateSchedule = ScheduleResult.CloneAssignments(baseAssignments);
             candidateSchedule[targetKey] = newGroup;
 
             if (IsWholeScheduleValid(config, engine, candidateSchedule))
@@ -77,8 +107,6 @@ public static class CrisisSolver
                 replacements.Add(result);
             }
         }
-
-        return replacements;
     }
 
     private static AvailabilityMatrix CloneMatrixWithBlockedDay(
